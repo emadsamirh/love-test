@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Official Maioy Acceptance Test</title>
+  <style>
+    :root {
+      --cream: #fff8f2;
+      --cream-dark: #f7ece1;
+      --soft-pink: #ffd6e0;
+      --pink: #ff8fa3;
+      --deep-red: #9b1d30;
+      --rose-dark: #5c1623;
+      --ink: #3c262a;
+      --green: #1f8a4c;
+      --gold-1: #fce38a;
+      --gold-2: #e6b800;
+      --gold-3: #b38600;
+      --card-bg: rgba(255, 253, 250, 0.92);
+      --shadow: 0 12px 30px rgba(155, 29, 48, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--cream);
+      color: var(--ink);
+      font-family: "Georgia", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+      position: relative;
+    }
+
+    /* Watercolor & paint-splash background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 182, 193, 0.45) 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(255, 214, 224, 0.55) 0%, transparent 38%),
+        radial-gradient(circle at 82% 85%, rgba(155, 29, 48, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 15% 82%, rgba(255, 143, 163, 0.28) 0%, transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(255, 248, 242, 0.9) 0%, var(--cream-dark) 100%);
+      pointer-events: none;
+    }
+
+    /* Subtle paper grain via inline SVG */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.04;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Floating hearts background */
+    .hearts-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .float-heart {
+      position: absolute;
+      bottom: -40px;
+      font-size: 18px;
+      opacity: 0.45;
+      animation: floatUp linear forwards;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.5; }
+      85% { opacity: 0.4; }
+      100% { transform: translateY(-115vh) translateX(var(--drift, 20px)) rotate(25deg); opacity: 0; }
+    }
+
+    /* App container (mobile-first) */
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 16px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      width: 100%;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .progress-wrap.visible {
+      display: block;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 700;
+      color: var(--deep-red);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(155, 29, 48, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid rgba(155, 29, 48, 0.25);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--deep-red));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Screen card */
+    .card {
+      position: relative;
+      background: var(--card-bg);
+      border: 2px solid var(--rose-dark);
+      border-radius: 24px 18px 26px 16px;
+      padding: 24px 18px;
+      box-shadow: var(--shadow), 4px 5px 0 rgba(155, 29, 48, 0.12);
+      text-align: center;
+      overflow: hidden;
+      animation: cardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Paint splash accent inside card corners */
+    .card-splash {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 143, 163, 0.32), transparent 70%);
+      pointer-events: none;
+    }
+    .card-splash.tl { top: -25px; left: -25px; }
+    .card-splash.br { bottom: -25px; right: -25px; }
+
+    .badge {
+      display: inline-block;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--deep-red);
+      background: var(--soft-pink);
+      border: 1.5px dashed var(--deep-red);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1, h2 {
+      margin: 6px 0 12px;
+      color: var(--rose-dark);
+      line-height: 1.25;
+    }
+
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.35rem; }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 1.02rem;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .small-note {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.86rem;
+      color: #6b4b51;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 18px;
+      margin: 6px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 16px;
+      border: 2px solid var(--rose-dark);
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 0 var(--rose-dark);
+    }
+
+    .btn:active {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: 0 1px 0 var(--rose-dark);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d93855, var(--deep-red));
+      color: #fff;
+    }
+
+    .btn-soft {
+      background: #fff;
+      color: var(--rose-dark);
+    }
+
+    .btn-soft:hover {
+      background: var(--soft-pink);
+    }
+
+    .btn-soft.selected-wrong {
+      background: #ffe3e3;
+      border-color: #c92a2a;
+      color: #a61e1e;
+      animation: shake 0.35s ease;
+    }
+
+    .btn-soft.selected-right {
+      background: #d3f9d8;
+      border-color: var(--green);
+      color: #145c32;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* Runaway area */
+    .runaway-arena {
+      position: relative;
+      width: 100%;
+      height: 110px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-runaway {
+      position: absolute;
+      width: auto;
+      min-width: 132px;
+      min-height: 46px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      background: #f1e6e8;
+      color: #5c464a;
+      transition: left 0.2s ease, top 0.2s ease, transform 0.2s ease;
+    }
+
+    /* PASSED Rubber Stamp */
+    .stamp-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg) scale(2.4);
+      padding: 8px 22px;
+      border: 4px solid var(--green);
+      border-radius: 12px;
+      color: var(--green);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 3px rgba(31, 138, 76, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .stamp-overlay.show {
+      animation: stampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stampSlam {
+      0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2.6); }
+      70% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+    }
+
+    /* Reaction box */
+    .reaction-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fff0f3;
+      border: 1.5px dashed var(--deep-red);
+      color: var(--rose-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Inside joke screen */
+    .hate-btn {
+      min-height: 86px;
+      font-size: 1.35rem;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #ff6b81, var(--deep-red));
+      color: #fff;
+      margin: 12px 0;
+    }
+
+    .love-reply {
+      font-weight: 800;
+      color: var(--deep-red);
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    /* Drawing canvas */
+    .canvas-wrap {
+      margin: 10px auto 12px;
+      border: 2.5px solid var(--rose-dark);
+      border-radius: 16px;
+      background: #fffdfb;
+      overflow: hidden;
+      touch-action: none;
+      box-shadow: inset 0 2px 10px rgba(155, 29, 48, 0.08);
+    }
+
+    #drawCanvas {
+      display: block;
+      width: 100%;
+      height: 240px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-tools {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Museum gallery frame */
+    .gallery-frame {
+      background: linear-gradient(145deg, #e7c980, #b88c32, #f5e1a4, #9c7221);
+      padding: 12px;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(60, 38, 42, 0.25), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+      margin: 8px auto 14px;
+      max-width: 310px;
+    }
+
+    .gallery-mat {
+      background: #fffaf4;
+      padding: 10px;
+      border: 1px solid #d9cbb8;
+    }
+
+    .gallery-photo-box {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      background: #f6e7ec;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .gallery-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-placeholder {
+      padding: 18px;
+      text-align: center;
+      color: var(--deep-red);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .photo-placeholder .ph-emoji {
+      font-size: 2.6rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .museum-plaque {
+      background: #fdf9f0;
+      border: 1.5px solid #c9b07a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 0 auto 12px;
+      max-width: 310px;
+      text-align: left;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .museum-plaque .art-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--rose-dark);
+      margin-bottom: 3px;
+    }
+
+    .museum-plaque .art-meta {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.82rem;
+      color: #6b4b51;
+      line-height: 1.35;
+    }
+
+    .gallery-nav {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gallery-nav .btn {
+      width: auto;
+      flex: 1;
+      min-height: 46px;
+      font-size: 0.92rem;
+    }
+
+    /* Word puzzle */
+    .sentence-slot {
+      min-height: 58px;
+      padding: 10px;
+      border: 2px dashed var(--deep-red);
+      border-radius: 14px;
+      background: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .word-chip {
+      padding: 10px 16px;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 2px solid var(--rose-dark);
+      background: var(--soft-pink);
+      color: var(--rose-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--rose-dark);
+    }
+
+    .word-chip.placed {
+      background: #d3f9d8;
+      border-color: var(--green);
+      color: #145c32;
+      box-shadow: 0 2px 0 var(--green);
+    }
+
+    /* Code bug teaser */
+    .code-box {
+      text-align: left;
+      background: #2b1d22;
+      color: #ffe8ee;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      border-radius: 14px;
+      padding: 14px 12px;
+      margin: 10px 0 14px;
+      border: 2px solid var(--rose-dark);
+      overflow-x: auto;
+    }
+
+    .code-line {
+      display: block;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: pre;
+    }
+
+    .code-line:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .code-line.bug-line.deleted {
+      text-decoration: line-through;
+      color: #ff8fa3;
+      background: rgba(255, 77, 109, 0.18);
+    }
+
+    /* Timer grid */
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .timer-cell {
+      background: #fff;
+      border: 2px solid var(--rose-dark);
+      border-radius: 14px;
+      padding: 12px 8px;
+      box-shadow: 0 3px 0 rgba(155, 29, 48, 0.18);
+    }
+
+    .timer-num {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--deep-red);
+      line-height: 1.1;
+    }
+
+    .timer-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b4b51;
+      margin-top: 4px;
+    }
+
+    /* Loader bar */
+    .loader-bar {
+      width: 100%;
+      height: 18px;
+      background: #f2dfe4;
+      border-radius: 999px;
+      border: 2px solid var(--rose-dark);
+      overflow: hidden;
+      margin: 14px 0;
+    }
+
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--deep-red), #ff5c8a);
+      transition: width 0.12s linear;
+    }
+
+    /* Golden ticket */
+    .ticket-wrap {
+      margin: 14px auto;
+      perspective: 800px;
+    }
+
+    .golden-ticket {
+      position: relative;
+      background: linear-gradient(135deg, #fff3b0, var(--gold-1), var(--gold-2), #fff3b0);
+      border: 3px solid var(--gold-3);
+      border-radius: 16px;
+      padding: 18px 14px;
+      color: #4f3800;
+      box-shadow: 0 10px 24px rgba(179, 134, 0, 0.32);
+      transform: scaleY(0.05);
+      opacity: 0;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+    }
+
+    .golden-ticket.unwrapped {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+
+    .golden-ticket .ticket-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7d5b00;
+      margin-bottom: 6px;
+    }
+
+    .golden-ticket .ticket-title {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #422e00;
+      margin-bottom: 6px;
+    }
+
+    .golden-ticket .ticket-details {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .sincere-note {
+      background: #fff;
+      border-left: 4px solid var(--deep-red);
+      padding: 12px 14px;
+      border-radius: 0 12px 12px 0;
+      text-align: left;
+      margin: 14px 0;
+      font-style: italic;
+      color: var(--rose-dark);
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts-layer" id="heartsLayer"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="app">
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-meta">
+        <span id="testCaseLabel">Test Case 1</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="card" id="screenCard">
+      <div class="card-splash tl"></div>
+      <div class="card-splash br"></div>
+      <div class="stamp-overlay" id="stampOverlay">PASSED</div>
+      <div id="screenContent"></div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIG — EDIT NAMES, DATES, QUESTIONS & GALLERY CAPTIONS HERE
+    // =========================================================================
+    const CONFIG = {
+      HER_NAME: "Mai",
+      NICKNAME: "Maioy",
+      MY_NAME: "Emad",
+      START_DATE: "2022-08-28T00:00:00", // August 28, 2022
+      PRIZE_TITLE: "MORNING DATE ☀️",
+      PRIZE_DATE: "Wednesday, December 23",
+      PRIZE_SECRET: "Time and place: SURPRISE 🤫",
+
+      HATE_REPLIES: [
+        "I love you too ❤️",
+        "I love you EVEN MORE! 😘",
+        "I love you to the moon and back! 🌙",
+        "I love you more than coffee & good paintbrushes! 🎨",
+        "I love you FOREVER. Deal with it! 🥰"
+      ],
+
+      QUESTIONS: [
+        {
+          id: "love-amount",
+          prompt: "How much does Emad love you?",
+          options: [
+            { text: "A little bit", correct: false, reaction: "Wrong! Try again, cute face." },
+            { text: "A lot", correct: false, reaction: "Way too small. Bigger!" },
+            { text: "More than pizza", correct: false, reaction: "Close, but still underestimating!" },
+            { text: "Value too large to calculate", correct: true, reaction: "OVERFLOW ERROR! Love exceeded system limits. ❤️" }
+          ]
+        },
+        {
+          id: "i-hate-you",
+          prompt: "When Maioy says \"I hate you\", what does she really mean?",
+          options: [
+            { text: "I want Emad to leave", correct: false, reaction: "Nice try. Rejected by QA team." },
+            { text: "I actually love Emad a lot", correct: true, reaction: "100% accurate translation confirmed!" },
+            { text: "Give me snacks and hugs immediately", correct: true, reaction: "Also scientifically proven true. 🍫" },
+            { text: "My heart is playing hard to get", correct: true, reaction: "Classic Maioy bug. Won't fix, I love it." }
+          ]
+        },
+        {
+          id: "cutest",
+          prompt: "Who is the cutest person in this relationship?",
+          allTurnInto: "Me, Maioy",
+          options: [
+            { text: "Emad", correct: true, reaction: "Correct! System auto-corrected to the obvious truth: Me, Maioy! ✨" },
+            { text: "Definitely Emad", correct: true, reaction: "Correct! No matter what you tap, it's always Maioy! 💕" },
+            { text: "Maybe Emad?", correct: true, reaction: "Error: cute.exe only belongs to Maioy! 🥰" },
+            { text: "Both of us", correct: true, reaction: "Humble, but the test insists: Me, Maioy! 👑" }
+          ]
+        },
+        {
+          id: "hangry",
+          prompt: "What should Emad do when Maioy is hungry and angry?",
+          options: [
+            { text: "Ask \"Why are you mad?\"", correct: false, reaction: "CRITICAL ERROR! Abort mission!" },
+            { text: "Tell her to calm down", correct: false, reaction: "System crashed. Do NOT attempt." },
+            { text: "Bring food fast & say I love you", correct: true, reaction: "Smart engineer! Food + love saves the day. 🍟❤️" },
+            { text: "Run away and hide", correct: false, reaction: "Cowardly. She'll still find him." }
+          ]
+        },
+        {
+          id: "favorite-place",
+          prompt: "What is Emad's favorite place in the world?",
+          options: [
+            { text: "Paris", correct: false, reaction: "Nice, but missing the main attraction." },
+            { text: "A 5-star beach resort", correct: false, reaction: "Only good if you're there!" },
+            { text: "Next to Maioy", correct: true, reaction: "PASSED with flying colors! Best seat in the universe. 🥰" },
+            { text: "At his computer testing code", correct: false, reaction: "Nope. Even bugs can't beat Maioy." }
+          ]
+        }
+      ],
+
+      GALLERY: [
+        {
+          file: "photos/photo1.jpg",
+          title: "The Most Beautiful Artwork",
+          artist: "Artist: God",
+          note: "Status: Not for sale (Emad already has it)."
+        },
+        {
+          file: "photos/photo2.jpg",
+          title: "Artist in Her Natural Habitat",
+          artist: "Medium: Pure Talent & Chaos",
+          note: "Warning: May turn one coffee into 3 hours of painting."
+        },
+        {
+          file: "photos/photo3.jpg",
+          title: "A Smile That Fixes Everything",
+          artist: "Exhibition: Emad's Heart",
+          note: "Proven to cure bad days instantly."
+        },
+        {
+          file: "photos/photo4.jpg",
+          title: "Global Masterpiece",
+          artist: "Location: Making every city prettier",
+          note: "Outshining historic monuments since 2022."
+        },
+        {
+          file: "photos/photo5.jpg",
+          title: "Effortlessly Iconic",
+          artist: "Collection: Favorites",
+          note: "Emad stares at this one way too much."
+        },
+        {
+          file: "photos/photo6.jpg",
+          title: "Future Mrs. Emad",
+          artist: "Curator's Note:",
+          note: "Permanent installation. Zero refunds allowed."
+        }
+      ],
+
+      WORD_PUZZLE_TARGET: ["You", "are", "my", "favorite", "person"]
+    };
+    // =========================================================================
+
+    const state = {
+      step: 0,
+      hateTaps: 0,
+      galleryIndex: 0,
+      placedWords: [],
+      shuffledWords: [],
+      noEscapes: 0,
+      yesScale: 1,
+      timerInterval: null
+    };
+
+    // Total screens for progress bar (excluding intro & ending)
+    const TOTAL_STEPS = 12;
+
+    const screenContent = document.getElementById("screenContent");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressFill = document.getElementById("progressFill");
+    const testCaseLabel = document.getElementById("testCaseLabel");
+    const progressPercent = document.getElementById("progressPercent");
+    const stampOverlay = document.getElementById("stampOverlay");
+
+    // Floating hearts generator
+    function spawnHeart() {
+      const layer = document.getElementById("heartsLayer");
+      const h = document.createElement("span");
+      h.className = "float-heart";
+      const chars = ["❤️", "💕", "💖", "💗", "🎨", "✨"];
+      h.textContent = chars[Math.floor(Math.random() * chars.length)];
+      h.style.left = Math.random() * 100 + "vw";
+      h.style.fontSize = (14 + Math.random() * 16) + "px";
+      h.style.setProperty("--drift", (Math.random() * 50 - 25) + "px");
+      const dur = 6 + Math.random() * 5;
+      h.style.animationDuration = dur + "s";
+      layer.appendChild(h);
+      setTimeout(() => h.remove(), dur * 1000);
+    }
+    setInterval(spawnHeart, 900);
+
+    function showStamp(callback) {
+      stampOverlay.classList.remove("show");
+      void stampOverlay.offsetWidth;
+      stampOverlay.classList.add("show");
+      setTimeout(() => {
+        stampOverlay.classList.remove("show");
+        if (callback) callback();
+      }, 950);
+    }
+
+    function updateProgress(caseIndex, label) {
+      if (caseIndex <= 0) {
+        progressWrap.classList.remove("visible");
+        return;
+      }
+      progressWrap.classList.add("visible");
+      const pct = Math.min(100, Math.round((caseIndex / TOTAL_STEPS) * 100));
+      progressFill.style.width = pct + "%";
+      testCaseLabel.textContent = label || `Test Case ${caseIndex}`;
+      progressPercent.textContent = `${pct}%`;
+    }
+
+    function setCardHTML(html) {
+      const card = document.getElementById("screenCard");
+      card.style.animation = "none";
+      void card.offsetWidth;
+      card.style.animation = "cardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
+      screenContent.innerHTML = html;
+    }
+
+    // Confetti engine
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = [];
+      const colors = ["#ff8fa3", "#9b1d30", "#fce38a", "#e6b800", "#ffd6e0", "#ffffff"];
+      for (let i = 0; i < 120; i++) {
+        pieces.push({
+          x: canvas.width / 2,
+          y: canvas.height * 0.42,
+          vx: (Math.random() - 0.5) * 12,
+          vy: (Math.random() - 0.9) * 12,
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 10,
+          life: 1
+        });
+      }
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.rot += p.vrot;
+          p.life -= 0.008;
+          if (p.life > 0 && p.y < canvas.height + 20) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+            ctx.restore();
+          }
+        }
+        if (alive) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      frame();
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 1: INTRO
+    // -------------------------------------------------------------------------
+    function renderIntro() {
+      updateProgress(0);
+      setCardHTML(`
+        <div class="badge">⚠️ Official QA Notice</div>
+        <h1>Official ${CONFIG.NICKNAME} Acceptance Test</h1>
+        <p><strong>WARNING:</strong> Highly classified test. Only <strong>${CONFIG.NICKNAME}</strong> may proceed.</p>
+        <p class="small-note">Prepared by Senior Love Test Engineer: ${CONFIG.MY_NAME}</p>
+        <button class="btn btn-primary" id="btnIAmHer">I am ${CONFIG.NICKNAME} 💕</button>
+        <div class="runaway-arena" id="introArena">
+          <button class="btn btn-runaway" id="btnNotHer" style="left:50%; top:18px; transform:translateX(-50%);">I'm not her</button>
+        </div>
+      `);
+
+      document.getElementById("btnIAmHer").onclick = () => {
+        showStamp(() => renderHateTest());
+      };
+
+      const notBtn = document.getElementById("btnNotHer");
+      const arena = document.getElementById("introArena");
+      const escape = (e) => {
+        if (e) e.preventDefault();
+        const maxX = Math.max(10, arena.clientWidth - notBtn.offsetWidth - 10);
+        const maxY = Math.max(10, arena.clientHeight - notBtn.offsetHeight - 10);
+        notBtn.style.transform = "none";
+        notBtn.style.left = Math.floor(Math.random() * maxX) + "px";
+        notBtn.style.top = Math.floor(Math.random() * maxY) + "px";
+      };
+      notBtn.addEventListener("pointerdown", escape);
+      notBtn.addEventListener("mouseenter", escape);
+      notBtn.addEventListener("click", escape);
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 2: INSIDE JOKE ("I hate you")
+    // -------------------------------------------------------------------------
+    function renderHateTest() {
+      state.hateTaps = 0;
+      updateProgress(1, "Test Case 1: Inside Joke");
+      setCardHTML(`
+        <div class="badge">🧪 Stress Test #01</div>
+        <h2>Go ahead, say it...</h2>
+        <p class="small-note">Tap the button 5 times to test ${CONFIG.MY_NAME}'s reaction module.</p>
+        <button class="btn hate-btn" id="hateBtn">I hate you 😤</button>
+        <div class="love-reply" id="loveReply">Waiting for input... (0/5)</div>
+        <button class="btn btn-primary hidden" id="hateNextBtn">Next Test Case ➜</button>
+      `);
+
+      const hateBtn = document.getElementById("hateBtn");
+      const loveReply = document.getElementById("loveReply");
+      const nextBtn = document.getElementById("hateNextBtn");
+
+      hateBtn.onclick = () => {
+        if (state.hateTaps >= 5) return;
+        state.hateTaps++;
+        const reply = CONFIG.HATE_REPLIES[state.hateTaps - 1];
+        const size = 1 + state.hateTaps * 0.14;
+        loveReply.style.fontSize = size + "rem";
+        loveReply.textContent = reply;
+        if (state.hateTaps >= 5) {
+          hateBtn.disabled = true;
+          hateBtn.style.opacity = "0.6";
+          loveReply.innerHTML = `${reply}<br><span style="font-size:0.86rem; color:#1f8a4c; display:block; margin-top:6px;">Bug report: hate not working. Only love detected.</span>`;
+          nextBtn.classList.remove("hidden");
+        }
+      };
+
+      nextBtn.onclick = () => showStamp(() => renderQuestion(0));
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 3: QUESTIONS (0..4)
+    // -------------------------------------------------------------------------
+    function renderQuestion(idx) {
+      const q = CONFIG.QUESTIONS[idx];
+      updateProgress(2 + idx, `Test Case ${2 + idx}: Quiz`);
+      let optionsHTML = "";
+      q.options.forEach((opt, i) => {
+        optionsHTML += `<button class="btn btn-soft" data-idx="${i}">${opt.text}</button>`;
+      });
+
+      setCardHTML(`
+        <div class="badge">📝 Test Case 0${idx + 2}</div>
+        <h2>${q.prompt}</h2>
+        <div id="optionsList">${optionsHTML}</div>
+        <div class="reaction-box" id="reactionBox">Pick an answer, ${CONFIG.NICKNAME}...</div>
+        <button class="btn btn-primary hidden" id="qNextBtn">Continue ➜</button>
+      `);
+
+      const buttons = screenContent.querySelectorAll("#optionsList .btn");
+      const reactionBox = document.getElementById("reactionBox");
+      const nextBtn = document.getElementById("qNextBtn");
+
+      buttons.forEach((btn) => {
+        btn.onclick = () => {
+          const optIdx = Number(btn.getAttribute("data-idx"));
+          const opt = q.options[optIdx];
+
+          if (q.allTurnInto) {
+            buttons.forEach((b) => {
+              b.textContent = q.allTurnInto;
+              b.classList.remove("selected-wrong");
+              b.classList.add("selected-right");
+            });
+            reactionBox.textContent = opt.reaction;
+            nextBtn.classList.remove("hidden");
+            return;
+          }
+
+          if (opt.correct) {
+            buttons.forEach((b) => b.classList.remove("selected-wrong"));
+            btn.classList.add("selected-right");
+            reactionBox.textContent = opt.reaction;
+            nextBtn.classList.remove("hidden");
+          } else {
+            btn.classList.add("selected-wrong");
+            reactionBox.textContent = opt.reaction;
+          }
+        };
+      });
+
+      nextBtn.onclick = () => {
+        showStamp(() => {
+          if (idx + 1 < CONFIG.QUESTIONS.length) {
+            renderQuestion(idx + 1);
+          } else {
+            renderDrawHeart();
+          }
+        });
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 4A: ARTIST CANVAS — DRAW A HEART
+    // -------------------------------------------------------------------------
+    function renderDrawHeart() {
+      updateProgress(7, "Test Case 7: Artist Trial");
+      setCardHTML(`
+        <div class="badge">🎨 Artist Challenge</div>
+        <h2>Draw a heart with your finger</h2>
+        <p class="small-note">Show the QA team those visual artist skills.</p>
+        <div class="canvas-wrap">
+          <canvas id="drawCanvas" width="340" height="240"></canvas>
+        </div>
+        <div class="canvas-tools">
+          <button class="btn btn-soft" id="clearCanvasBtn" style="min-height:44px; font-size:0.9rem;">Clear</button>
+          <button class="btn btn-primary" id="submitArtBtn" style="min-height:44px; font-size:0.9rem;">Submit Art ✨</button>
+        </div>
+        <div class="reaction-box hidden" id="artCritique"></div>
+        <button class="btn btn-primary hidden" id="artNextBtn">Visit Maioy's Gallery ➜</button>
+      `);
+
+      const canvas = document.getElementById("drawCanvas");
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+      let hasDrawn = false;
+
+      // Crisp sizing
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width * 2));
+      canvas.height = Math.floor(240 * 2);
+      ctx.scale(2, 2);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#9b1d30";
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - r.left, y: clientY - r.top };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        drawing = true;
+        hasDrawn = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+
+      const end = () => {
+        drawing = false;
+      };
+
+      canvas.addEventListener("pointerdown", start);
+      canvas.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      canvas.addEventListener("touchend", end);
+
+      document.getElementById("clearCanvasBtn").onclick = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+      };
+
+      document.getElementById("submitArtBtn").onclick = () => {
+        const critique = document.getElementById("artCritique");
+        critique.classList.remove("hidden");
+        if (!hasDrawn) {
+          critique.textContent = "Draw at least one little line first, Picasso! 🎨";
+          return;
+        }
+        critique.textContent = `Art critic says: Masterpiece. ${CONFIG.MY_NAME} will buy it for 1 million kisses. 💋`;
+        document.getElementById("artNextBtn").classList.remove("hidden");
+      };
+
+      document.getElementById("artNextBtn").onclick = () => {
+        showStamp(() => renderGallery(0));
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 4B: MAIOY'S GALLERY
+    // -------------------------------------------------------------------------
+    function renderGallery(index) {
+      state.galleryIndex = index;
+      updateProgress(8, "Test Case 8: Museum");
+      const item = CONFIG.GALLERY[index];
+      const total = CONFIG.GALLERY.length;
+
+      setCardHTML(`
+        <div class="badge">🖼️ ${CONFIG.NICKNAME}'s Gallery (${index + 1}/${total})</div>
+        <div class="gallery-frame">
+          <div class="gallery-mat">
+            <div class="gallery-photo-box" id="galleryPhotoBox">
+              <img src="${item.file}" alt="${item.title}" id="galleryImg" />
+            </div>
+          </div>
+        </div>
+        <div class="museum-plaque">
+          <div class="art-title">${item.title}</div>
+          <div class="art-meta">${item.artist}<br>${item.note}</div>
+        </div>
+        <div class="gallery-nav">
+          <button class="btn btn-soft" id="galPrev" ${index === 0 ? "disabled style='opacity:0.45'" : ""}>← Prev</button>
+          <button class="btn btn-primary" id="galNext">${index === total - 1 ? "Next Stage ➜" : "Next →"}</button>
+        </div>
+      `);
+
+      const img = document.getElementById("galleryImg");
+      const box = document.getElementById("galleryPhotoBox");
+      img.onerror = () => {
+        box.innerHTML = `
+          <div class="photo-placeholder">
+            <span class="ph-emoji">🖼️</span>
+            <strong>${item.title}</strong><br>
+            <span class="small-note">Drop <code>${item.file}</code> into your <code>/photos</code> folder to see this masterpiece!</span>
+          </div>
+        `;
+      };
+
+      document.getElementById("galPrev").onclick = () => {
+        if (index > 0) renderGallery(index - 1);
+      };
+      document.getElementById("galNext").onclick = () => {
+        if (index + 1 < total) renderGallery(index + 1);
+        else showStamp(() => renderWordPuzzle());
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 5A: WORD PUZZLE
+    // -------------------------------------------------------------------------
+    function renderWordPuzzle() {
+      updateProgress(9, "Test Case 9: Brain Teaser");
+      state.placedWords = [];
+      state.shuffledWords = [...CONFIG.WORD_PUZZLE_TARGET].sort(() => Math.random() - 0.5);
+      // Guarantee it's actually shuffled
+      if (state.shuffledWords.join(" ") === CONFIG.WORD_PUZZLE_TARGET.join(" ")) {
+        state.shuffledWords.reverse();
+      }
+
+      setCardHTML(`
+        <div class="badge">🧩 Puzzle Time</div>
+        <h2>Tap the words in order</h2>
+        <div class="sentence-slot" id="sentenceSlot">
+          <span class="small-note">Tap words below to build the sentence...</span>
+        </div>
+        <div class="word-bank" id="wordBank"></div>
+        <div class="reaction-box hidden" id="puzzleMsg"></div>
+        <button class="btn btn-soft" id="puzzleResetBtn" style="min-height:44px; font-size:0.9rem;">Reset</button>
+        <button class="btn btn-primary hidden" id="puzzleNextBtn">Next Brain Teaser ➜</button>
+      `);
+
+      const slot = document.getElementById("sentenceSlot");
+      const bank = document.getElementById("wordBank");
+      const msg = document.getElementById("puzzleMsg");
+      const nextBtn = document.getElementById("puzzleNextBtn");
+
+      function draw() {
+        slot.innerHTML = state.placedWords.length
+          ? state.placedWords.map((w) => `<span class="word-chip placed">${w}</span>`).join("")
+          : `<span class="small-note">Tap words below to build the sentence...</span>`;
+
+        bank.innerHTML = "";
+        state.shuffledWords.forEach((word, i) => {
+          const btn = document.createElement("button");
+          btn.className = "word-chip";
+          btn.textContent = word;
+          btn.onclick = () => {
+            state.placedWords.push(word);
+            state.shuffledWords.splice(i, 1);
+            draw();
+            if (state.shuffledWords.length === 0) {
+              const built = state.placedWords.join(" ");
+              const target = CONFIG.WORD_PUZZLE_TARGET.join(" ");
+              msg.classList.remove("hidden");
+              if (built === target) {
+                msg.textContent = "Yes! Yes you are, Maioy! ❤️";
+                nextBtn.classList.remove("hidden");
+              } else {
+                msg.textContent = "Almost! Hit Reset and try again.";
+              }
+            }
+          };
+          bank.appendChild(btn);
+        });
+      }
+
+      document.getElementById("puzzleResetBtn").onclick = () => {
+        state.placedWords = [];
+        state.shuffledWords = [...CONFIG.WORD_PUZZLE_TARGET].sort(() => Math.random() - 0.5);
+        msg.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+        draw();
+      };
+
+      nextBtn.onclick = () => showStamp(() => renderBugHunt());
+      draw();
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 5B: FIND THE BUG
+    // -------------------------------------------------------------------------
+    function renderBugHunt() {
+      updateProgress(10, "Test Case 10: Bug Hunt");
+      setCardHTML(`
+        <div class="badge">🐞 QA Emergency</div>
+        <h2>Find & tap the bug!</h2>
+        <p class="small-note">One line of code is completely broken. Tap it to delete it.</p>
+        <div class="code-box">
+          <span class="code-line">function love${CONFIG.NICKNAME}() {</span>
+          <span class="code-line">  giveHugsAndKisses();</span>
+          <span class="code-line">  buyCoffeeAndSnacks();</span>
+          <span class="code-line bug-line" id="bugLine">  stopLoving${CONFIG.NICKNAME}();</span>
+          <span class="code-line">  sayILoveYouToo();</span>
+          <span class="code-line">}</span>
+        </div>
+        <div class="reaction-box" id="bugMsg">Tap the suspicious line above!</div>
+        <button class="btn btn-primary hidden" id="bugNextBtn">Continue ➜</button>
+      `);
+
+      const bugLine = document.getElementById("bugLine");
+      const bugMsg = document.getElementById("bugMsg");
+      const nextBtn = document.getElementById("bugNextBtn");
+
+      bugLine.onclick = () => {
+        bugLine.classList.add("deleted");
+        bugMsg.textContent = "BUG DELETED! That line is illegal and has been removed forever. ✅";
+        nextBtn.classList.remove("hidden");
+      };
+
+      nextBtn.onclick = () => showStamp(() => renderDoYouLoveMe());
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 6: DO YOU LOVE ME?
+    // -------------------------------------------------------------------------
+    function renderDoYouLoveMe() {
+      state.noEscapes = 0;
+      state.yesScale = 1;
+      updateProgress(11, "Test Case 11: Final Check");
+      setCardHTML(`
+        <div class="badge">💌 Crucial Question</div>
+        <h2>Do you love me?</h2>
+        <p class="small-note">Choose wisely (one button is a bit shy).</p>
+        <button class="btn btn-primary" id="yesLoveBtn" style="margin-top:12px;">YES! ❤️</button>
+        <div class="runaway-arena" id="loveArena" style="height:120px;">
+          <button class="btn btn-runaway" id="noLoveBtn" style="left:50%; top:24px; transform:translateX(-50%);">NO</button>
+        </div>
+        <div class="reaction-box hidden" id="loveNoMsg"></div>
+      `);
+
+      const yesBtn = document.getElementById("yesLoveBtn");
+      const noBtn = document.getElementById("noLoveBtn");
+      const arena = document.getElementById("loveArena");
+      const msg = document.getElementById("loveNoMsg");
+
+      yesBtn.onclick = () => showStamp(() => renderTimer());
+
+      const dodge = (e) => {
+        state.noEscapes++;
+        state.yesScale = Math.min(1.45, state.yesScale + 0.1);
+        yesBtn.style.transform = `scale(${state.yesScale})`;
+
+        const shrink = Math.max(0.55, 1 - state.noEscapes * 0.08);
+        const maxX = Math.max(10, arena.clientWidth - noBtn.offsetWidth * shrink - 10);
+        const maxY = Math.max(10, arena.clientHeight - noBtn.offsetHeight * shrink - 10);
+        noBtn.style.transform = `scale(${shrink})`;
+        noBtn.style.left = Math.floor(Math.random() * maxX) + "px";
+        noBtn.style.top = Math.floor(Math.random() * maxY) + "px";
+
+        if (e && e.type === "click") {
+          msg.classList.remove("hidden");
+          msg.textContent = "I love you too. Nice try though! 😘";
+        }
+      };
+
+      noBtn.addEventListener("pointerdown", dodge);
+      noBtn.addEventListener("click", dodge);
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 7: LIVE TIME COUNTER
+    // -------------------------------------------------------------------------
+    function renderTimer() {
+      updateProgress(12, "Test Case 12: Uptime");
+      setCardHTML(`
+        <div class="badge">⏱️ System Uptime</div>
+        <h2>Test running since August 28, 2022</h2>
+        <div class="timer-grid">
+          <div class="timer-cell"><div class="timer-num" id="tDays">0</div><div class="timer-label">Days</div></div>
+          <div class="timer-cell"><div class="timer-num" id="tHours">0</div><div class="timer-label">Hours</div></div>
+          <div class="timer-cell"><div class="timer-num" id="tMins">0</div><div class="timer-label">Minutes</div></div>
+          <div class="timer-cell"><div class="timer-num" id="tSecs">0</div><div class="timer-label">Seconds</div></div>
+        </div>
+        <p style="font-weight:700; color:var(--deep-red);">Status: still loving you. No plans to stop.</p>
+        <button class="btn btn-primary" id="timerNextBtn">Calculate Final Score ➜</button>
+      `);
+
+      const start = new Date(CONFIG.START_DATE).getTime();
+      const tick = () => {
+        const now = Date.now();
+        const diff = Math.max(0, now - start);
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+        const dEl = document.getElementById("tDays");
+        if (!dEl) {
+          clearInterval(state.timerInterval);
+          return;
+        }
+        dEl.textContent = days;
+        document.getElementById("tHours").textContent = String(hours).padStart(2, "0");
+        document.getElementById("tMins").textContent = String(mins).padStart(2, "0");
+        document.getElementById("tSecs").textContent = String(secs).padStart(2, "0");
+      };
+      tick();
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(tick, 1000);
+
+      document.getElementById("timerNextBtn").onclick = () => {
+        clearInterval(state.timerInterval);
+        renderLoading();
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 8: FAKE LOADING
+    // -------------------------------------------------------------------------
+    function renderLoading() {
+      updateProgress(12, "Compiling Results...");
+      setCardHTML(`
+        <div class="badge">⚙️ Calculating</div>
+        <h2 id="loadTitle">Calculating your score...</h2>
+        <div class="loader-bar">
+          <div class="loader-fill" id="loadFill"></div>
+        </div>
+        <p class="small-note" id="loadSub">Running final heart diagnostics...</p>
+      `);
+
+      const fill = document.getElementById("loadFill");
+      const title = document.getElementById("loadTitle");
+      const sub = document.getElementById("loadSub");
+      let pct = 0;
+
+      const iv = setInterval(() => {
+        pct += 4;
+        fill.style.width = Math.min(100, pct) + "%";
+        if (pct >= 100) {
+          clearInterval(iv);
+          title.textContent = "1000%. System overheated. 🔥";
+          sub.textContent = "Too much perfection detected. Opening prize...";
+          setTimeout(renderEnding, 1800);
+        }
+      }, 90);
+    }
+
+    // -------------------------------------------------------------------------
+    // SCREEN 9: ENDING & GOLDEN TICKET
+    // -------------------------------------------------------------------------
+    function renderEnding() {
+      updateProgress(0);
+      setCardHTML(`
+        <div class="badge">🏆 Test Complete</div>
+        <h1>Congratulations! You have won...<br>MY HEART ❤️</h1>
+        <p id="endJoke" class="hidden" style="font-weight:700; color:var(--deep-red);">Hahaha, you already had it. Non-refundable.</p>
+        <p id="endLead" class="hidden small-note">Okay, seriously, you DID win something:</p>
+        <div class="ticket-wrap hidden" id="ticketWrap">
+          <div class="golden-ticket" id="goldenTicket">
+            <div class="ticket-tag">★ Golden Ticket ★</div>
+            <div class="ticket-title">${CONFIG.PRIZE_TITLE}</div>
+            <div class="ticket-details">
+              ${CONFIG.PRIZE_DATE}<br>
+              ${CONFIG.PRIZE_SECRET}
+            </div>
+          </div>
+        </div>
+        <div class="sincere-note hidden" id="sincereNote">
+          "No bugs, no tests. I just love you more every day. — ${CONFIG.MY_NAME}"
+        </div>
+        <button class="btn btn-primary hidden" id="claimBtn">Claim my prize 🎁</button>
+        <div class="reaction-box hidden" id="claimedBox">Prize locked in. Send ${CONFIG.MY_NAME} a screenshot 😉</div>
+      `);
+
+      setTimeout(() => {
+        document.getElementById("endJoke").classList.remove("hidden");
+      }, 1500);
+
+      setTimeout(() => {
+        document.getElementById("endLead").classList.remove("hidden");
+        document.getElementById("ticketWrap").classList.remove("hidden");
+        requestAnimationFrame(() => {
+          document.getElementById("goldenTicket").classList.add("unwrapped");
+          launchConfetti();
+        });
+      }, 3100);
+
+      setTimeout(() => {
+        document.getElementById("sincereNote").classList.remove("hidden");
+        document.getElementById("claimBtn").classList.remove("hidden");
+      }, 4200);
+
+      document.getElementById("claimBtn").onclick = () => {
+        document.getElementById("claimedBox").classList.remove("hidden");
+        launchConfetti();
+      };
+    }
+
+    // Boot
+    renderIntro();
+  </script>
+</body>
+</html>
